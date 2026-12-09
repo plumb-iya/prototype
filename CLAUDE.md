@@ -27,7 +27,7 @@ npm test          # agent tests
 npm run lint      # oxlint
 ```
 
-Before you push: `npm run build`, `npm test` and `npm run lint` must all pass. Lint currently reports 12 warnings that were already there; don't add new ones.
+Before you push: `npm run build`, `npm test` and `npm run lint` must all pass. Lint currently reports 5 warnings that were already there; don't add new ones.
 
 The app is built for desktop (1180px and wider), with a phone layout below 768px: a bottom tab bar instead of the sidebar (on every view, Review included), and Review stacks the canvas above the inspector. Use `max-md:` classes for phone-only styles and `useIsMobile()` from `src/lib/use-mobile.ts` when the markup itself has to change. Check changes at 1440×900, at 1280×720 (a small laptop) and at 375×812 (a phone).
 

@@ -10,6 +10,7 @@ import { CHECKOUT_EVIDENCE, SYSTEM_NAME, screenReview, screens, type Issue, type
 import { REVIEW_RESULT_ID, useIssueActions } from "@/actions"
 import { useStore } from "@/store"
 import { cn } from "@/lib/utils"
+import { useIsMobile } from "@/lib/use-mobile"
 import { AllowModal, WrongModal } from "@/screens/review-modals"
 
 const STATUS = {
@@ -28,6 +29,8 @@ export function Review() {
   const issues = state.issues.filter((i) => i.screenId === screen.id)
   const selected = issues.find((i) => i.id === state.selectedIssueId) ?? null
   const [tab, setTab] = React.useState<string | null>("flags")
+  // On a phone the canvas sits above the inspector instead of beside it.
+  const mobile = useIsMobile()
   const list = React.useRef<HTMLDivElement>(null)
   const contextTab = React.useRef<HTMLButtonElement>(null)
   const focusInspector = React.useCallback(() => (tab === "context" ? contextTab.current : list.current)?.focus(), [tab])
@@ -45,18 +48,23 @@ export function Review() {
   return (
     <div className="flex h-full flex-col">
       <h1 className="sr-only">Review {screen.name}</h1>
-      <Resizable className="min-h-0 flex-1">
-        <ResizablePanel minSize={40} className="relative flex flex-col canvas-grid">
-          <div className="absolute top-4 left-5 z-10 section-label">Checkout preview</div>
-          <FitToCanvas>
+      <Resizable key={mobile ? "stacked" : "side"} orientation={mobile ? "vertical" : "horizontal"} className="min-h-0 flex-1">
+        <ResizablePanel minSize={mobile ? 25 : 40} className="relative flex flex-col canvas-grid">
+          <div className="absolute top-4 left-5 z-10 section-label max-md:hidden">Checkout preview</div>
+          <FitToCanvas fitWidth={mobile}>
             <CheckoutMock issues={issues} selectedId={selected?.id ?? null} onPin={openList} />
           </FitToCanvas>
         </ResizablePanel>
         <ResizableHandle
           aria-label="Resize inspector"
-          className="relative w-px bg-line after:absolute after:inset-y-0 after:-left-1 after:w-2 after:content-[''] focus-visible:z-10 focus-visible:bg-ink data-dragging:bg-ink data-hovering:bg-edge"
-        />
-        <ResizablePanel defaultSize={40} minSize={32} maxSize={50} className="flex flex-col bg-surface">
+          className={cn(
+            "relative bg-line after:absolute after:content-[''] focus-visible:z-10 focus-visible:bg-ink data-dragging:bg-ink data-hovering:bg-edge",
+            mobile ? "h-px after:inset-x-0 after:-top-2 after:h-4" : "w-px after:inset-y-0 after:-left-1 after:w-2"
+          )}
+        >
+          {mobile && <span aria-hidden="true" className="absolute top-1/2 left-1/2 h-1 w-9 -translate-1/2 rounded-full bg-line-strong" />}
+        </ResizableHandle>
+        <ResizablePanel defaultSize={mobile ? 50 : 40} minSize={mobile ? 25 : 32} maxSize={mobile ? 75 : 50} className="flex flex-col bg-surface">
           <Tabs value={tab} onValueChange={setTab} className="flex min-h-0 flex-1 flex-col">
             <TabsList aria-label="Inspector" className="relative flex h-11 shrink-0 items-stretch gap-6 border-b border-line px-5">
               <TabsTab value="flags" className="cursor-pointer px-0.5 font-medium text-muted hover:text-ink data-selected:text-ink">Flags</TabsTab>
@@ -107,8 +115,11 @@ export function Review() {
   )
 }
 
-/** Keep the sample at 420px when it fits, and show the scale when it doesn't. */
-function FitToCanvas({ children }: { children: React.ReactNode }) {
+/**
+ * Keep the sample at 420px when it fits, and show the scale when it doesn't. With fitWidth (on a
+ * phone) it only fits the width and the canvas scrolls, so the pins stay big enough to tap.
+ */
+function FitToCanvas({ children, fitWidth }: { children: React.ReactNode; fitWidth?: boolean }) {
   const outer = React.useRef<HTMLDivElement>(null)
   const inner = React.useRef<HTMLDivElement>(null)
   const [fit, setFit] = React.useState({ scale: 1, w: 0, h: 0 })
@@ -120,7 +131,8 @@ function FitToCanvas({ children }: { children: React.ReactNode }) {
       const w = i.offsetWidth
       const h = i.offsetHeight
       if (!w || !h) return
-      const scale = Math.min(1, (o.clientWidth - 64) / w, (o.clientHeight - 72) / h)
+      const byWidth = (o.clientWidth - (fitWidth ? 32 : 64)) / w
+      const scale = fitWidth ? Math.min(1, byWidth) : Math.min(1, byWidth, (o.clientHeight - 72) / h)
       setFit({ scale: Math.max(0.3, scale), w, h })
     }
     const observer = new ResizeObserver(measure)
@@ -128,13 +140,13 @@ function FitToCanvas({ children }: { children: React.ReactNode }) {
     observer.observe(i)
     measure()
     return () => observer.disconnect()
-  }, [])
+  }, [fitWidth])
   return (
-    <div ref={outer} className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden">
+    <div ref={outer} className={cn("relative flex min-h-0 flex-1 justify-center", fitWidth ? "items-start overflow-y-auto py-4" : "items-center overflow-hidden")}>
       <div className="relative shrink-0" style={fit.w ? { width: fit.w * fit.scale, height: fit.h * fit.scale } : undefined}>
         <div ref={inner} className="absolute top-0 left-0 w-[420px] origin-top-left" style={{ transform: `scale(${fit.scale})` }}>{children}</div>
       </div>
-      <span className="absolute right-4 bottom-4 font-mono text-micro text-muted tabular-nums">{Math.round(fit.scale * 100)}%</span>
+      <span className="absolute right-4 bottom-4 font-mono max-md:hidden text-micro text-muted tabular-nums">{Math.round(fit.scale * 100)}%</span>
     </div>
   )
 }

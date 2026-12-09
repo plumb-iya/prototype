@@ -1,4 +1,3 @@
-import * as React from "react"
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@ui-sdk/react/popover"
 import { ChevronDownIcon, CompassIcon, XIcon } from "lucide-react"
 import { Button, buttonClass, Modal } from "@/components/ui"
@@ -96,32 +95,5 @@ export function GuideIntro() {
         <Button variant="primary" onClick={() => dismiss(true)}>Start the walkthrough</Button>
       </div>
     </Modal>
-  )
-}
-
-export function useIsSmallScreen() {
-  const query = "(max-width: 1023px)"
-  const [small, setSmall] = React.useState(() => typeof window !== "undefined" && window.matchMedia(query).matches)
-  React.useEffect(() => {
-    const mq = window.matchMedia(query)
-    const on = () => setSmall(mq.matches)
-    mq.addEventListener("change", on)
-    return () => mq.removeEventListener("change", on)
-  }, [])
-  return small
-}
-
-export function SmallScreenNotice({ onContinue }: { onContinue: () => void }) {
-  return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-paper p-6">
-      <div className="max-w-sm text-center">
-        <PlumbTile size={64} className="mx-auto mb-5" />
-        <h1 className="font-display text-title font-bold tracking-[-0.01em]">Plumb is a desktop app</h1>
-        <p className="mt-2 leading-relaxed text-muted">Designers review drift at their desk, next to the tools that make it. Open this link on a laptop for the full walkthrough.</p>
-        <Button variant="secondary" className="mt-6" onClick={onContinue}>
-          Continue anyway
-        </Button>
-      </div>
-    </div>
   )
 }
